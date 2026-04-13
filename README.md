@@ -96,6 +96,7 @@
 - **单轮问答**: 每次请求独立检索，无多轮对话上下文
 - **相似度阈值**: 默认 0.3，低于阈值认为无相关答案，走兜底 Prompt
 - **去重机制**: 使用 MD5(question) 作为文档 ID，支持幂等 upsert
+- **cosine 距离**: ChromaDB 配置 `hnsw:space: "cosine"`，距离转相似度 `similarity = 1 - distance`
 
 ## 运行方式
 
@@ -124,6 +125,7 @@ CHROMA_PERSIST_DIR=./chroma_data
 CHROMA_COLLECTION_NAME=steel_faq
 SIMILARITY_THRESHOLD=0.3
 MAX_CONTEXT_LENGTH=4000
+TOP_K=5
 ```
 
 ## 当前状态
@@ -133,6 +135,36 @@ MAX_CONTEXT_LENGTH=4000
 - Claude LLM 调用正常（通过 OpenAI 兼容 API）
 - 前端聊天界面完整，支持流式输出和来源展示
 - 相似度阈值过滤机制正常
+- 支持语料热重载（无需重启服务）
+
+## 项目文件结构
+
+```
+Custom_Service_Via_Knowledge/
+├── main.py                        # FastAPI 入口 + API 路由
+├── config.py                      # Pydantic BaseSettings 配置
+├── requirements.txt               # Python 依赖
+├── .env                           # 环境变量（需手动创建）
+├── .env.example                   # 环境变量模板
+├── corpus/
+│   ├── steel_faq.json             # 42条钢贸FAQ语料（8个分类）
+│   └── loader.py                  # 语料加载入库
+├── rag/
+│   ├── embeddings.py              # ChineseEmbeddingFunction
+│   ├── vector_store.py            # VectorStore (ChromaDB 封装)
+│   ├── retriever.py               # Retriever (检索 + 阈值过滤)
+│   ├── llm.py                     # ClaudeLLM (流式/同步)
+│   └── pipeline.py                # RAGPipeline (编排)
+├── static/
+│   ├── index.html                 # 聊天界面
+│   ├── style.css                  # 样式 (Primary #0A84B4)
+│   └── script.js                  # 聊天逻辑 + SSE 流式处理
+├── chroma_data/                   # ChromaDB 持久化数据
+├── logs/                          # 服务日志 (nohup 模式)
+├── README.md                      # 本文件
+├── CLAUDE.md                      # 项目指令（供 AI 使用）
+└── 产品说明与操作规范.md            # 产品手册（用户/运维）
+```
 
 ## 改进建议
 
