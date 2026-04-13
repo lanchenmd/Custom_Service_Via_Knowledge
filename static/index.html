@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>钢贸智能客服</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="header__title">
+        <span class="header__icon">&#x1f916;</span>
+        钢贸智能客服
+      </div>
+      <div class="header__status" id="status">
+        <span class="header__dot" id="statusDot"></span>
+        <span id="statusText">连接中...</span>
+      </div>
+    </header>
+
+    <main class="chat" id="chat">
+      <div class="chat__welcome">
+        <div class="chat__welcome-title">您好，我是钢贸智能客服</div>
+        <div class="chat__welcome-desc">基于公司知识库为您提供专业的钢材咨询服务，您可以问我关于产品、价格、订单、物流等问题。</div>
+        <div class="chat__suggestions" id="suggestions">
+          <button class="chat__suggestion-btn" data-msg="你们经营哪些钢材产品？">你们经营哪些钢材产品？</button>
+          <button class="chat__suggestion-btn" data-msg="螺纹钢有哪些规格型号？">螺纹钢有哪些规格型号？</button>
+          <button class="chat__suggestion-btn" data-msg="如何获取最新的钢材报价？">如何获取最新报价？</button>
+          <button class="chat__suggestion-btn" data-msg="交货周期一般多长？">交货周期一般多长？</button>
+          <button class="chat__suggestion-btn" data-msg="付款方式有哪些？">付款方式有哪些？</button>
+          <button class="chat__suggestion-btn" data-msg="冷轧板和热轧板有什么区别？">冷轧板和热轧板区别？</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="input-area">
+      <div class="input-area__wrapper">
+        <input
+          type="text"
+          class="input-area__input"
+          id="messageInput"
+          placeholder="输入您的问题..."
+          autocomplete="off"
+        >
+        <button class="input-area__btn" id="sendBtn" onclick="sendMessage()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 2L11 13"></path>
+            <path d="M22 2L15 22L11 13L2 9L22 2Z"></path>
+          </svg>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

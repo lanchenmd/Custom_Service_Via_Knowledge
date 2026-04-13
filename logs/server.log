@@ -1,0 +1,36 @@
+INFO:     Will watch for changes in these directories: ['/Users/chenlan/Desktop/my-rag']
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     Started reloader process [3363] using WatchFiles
+INFO:     Started server process [3368]
+INFO:     Waiting for application startup.
+INFO:main:Loading embedding model: shibing624/text2vec-base-chinese
+INFO:sentence_transformers.SentenceTransformer:Use pytorch device_name: mps
+INFO:sentence_transformers.SentenceTransformer:Load pretrained SentenceTransformer: shibing624/text2vec-base-chinese
+INFO:main:Embedding model loaded
+INFO:chromadb.telemetry.product.posthog:Anonymized telemetry enabled. See                     https://docs.trychroma.com/telemetry for more information.
+INFO:main:Vector store ready with 42 documents
+INFO:main:LLM initialized with model: claude-sonnet-4-5-20250929
+INFO:main:Server ready at http://localhost:8000
+INFO:     Application startup complete.
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]Batches: 100%|██████████| 1/1 [00:00<00:00,  8.21it/s]Batches: 100%|██████████| 1/1 [00:00<00:00,  8.20it/s]
+INFO:     127.0.0.1:56658 - "POST /api/corpus/search HTTP/1.1" 200 OK
+INFO:watchfiles.main:4 changes detected
+INFO:     127.0.0.1:56739 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56739 - "POST /api/chat HTTP/1.1" 200 OK
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]Batches: 100%|██████████| 1/1 [00:00<00:00,  2.03it/s]Batches: 100%|██████████| 1/1 [00:00<00:00,  2.03it/s]
+huggingface/tokenizers: The current process just got forked, after parallelism has already been used. Disabling parallelism to avoid deadlocks...
+To disable this warning, you can either:
+	- Avoid using `tokenizers` before the fork if possible
+	- Explicitly set the environment variable TOKENIZERS_PARALLELISM=(true | false)
+INFO:httpx:HTTP Request: POST https://api.tu-zi.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:56740 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56740 - "POST /api/chat HTTP/1.1" 200 OK
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]Batches: 100%|██████████| 1/1 [00:00<00:00,  5.18it/s]Batches: 100%|██████████| 1/1 [00:00<00:00,  5.18it/s]
+INFO:httpx:HTTP Request: POST https://api.tu-zi.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:watchfiles.main:3 changes detected
+INFO:watchfiles.main:3 changes detected
+INFO:watchfiles.main:1 change detected
+INFO:watchfiles.main:7 changes detected
+INFO:watchfiles.main:3 changes detected
+/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/multiprocessing/resource_tracker.py:224: UserWarning: resource_tracker: There appear to be 1 leaked semaphore objects to clean up at shutdown
+  try:
