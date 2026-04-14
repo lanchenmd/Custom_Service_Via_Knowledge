@@ -1,35 +1,71 @@
 import logging
 from typing import AsyncGenerator
 
-from openai import AsyncOpenAI, APIError, AuthenticationError, RateLimitError
+import anthropic
+from anthropic import APIError, AuthenticationError, RateLimitError
 
 logger = logging.getLogger(__name__)
 
 
 class ClaudeLLM:
-    """LLM client using OpenAI-compatible API with streaming support."""
+    """LLM client using Anthropic SDK with streaming support and model switching."""
 
     def __init__(self, api_key: str, model: str, base_url: str = ""):
-        self.client = AsyncOpenAI(api_key=api_key, base_url=base_url or None)
-        self.model = model
+        self.client = anthropic.Anthropic(
+            api_key=api_key,
+            base_url=base_url if base_url else None,
+        )
+        self.default_model = model
 
     async def stream_response(
-        self, system_prompt: str, user_message: str
+        self, system_prompt: str, user_message: str, model: str = None
     ) -> AsyncGenerator[str, None]:
-        """Stream response tokens."""
+        """Stream response tokens with optional model override."""
+        target_model = model or self.default_model
         try:
-            stream = await self.client.chat.completions.create(
-                model=self.model,
+            with self.client.messages.stream(
+                model=target_model,
                 max_tokens=2048,
+                system=system_prompt,
                 messages=[
-                    {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_message},
                 ],
-                stream=True,
-            )
-            async for chunk in stream:
-                if chunk.choices and chunk.choices[0].delta.content:
-                    yield chunk.choices[0].delta.content
+            ) as stream:
+                for text in stream.text_stream:
+                    yield text
+        except AuthenticationError:
+            logger.error("LLM API authentication failed")
+            raise
+        except RateLimitError:
+            logger.warning("LLM API rate limit hit")
+            raise
+        except APIError as e:
+            logger.error(f"LLM API error: {e}")
+            raise
+
+    async def stream_messages(
+        self, messages: list[dict], model: str = None
+    ) -> AsyncGenerator[str, None]:
+        """Stream response tokens with full messages array (supports multi-turn)."""
+        target_model = model or self.default_model
+        try:
+            # Extract system prompt from messages if present
+            system_prompt = ""
+            new_messages = []
+            for msg in messages:
+                if msg["role"] == "system":
+                    system_prompt = msg["content"]
+                else:
+                    new_messages.append(msg)
+
+            with self.client.messages.stream(
+                model=target_model,
+                max_tokens=2048,
+                system=system_prompt,
+                messages=new_messages,
+            ) as stream:
+                for text in stream.text_stream:
+                    yield text
         except AuthenticationError:
             logger.error("LLM API authentication failed")
             raise
@@ -41,19 +77,60 @@ class ClaudeLLM:
             raise
 
     async def generate_response(
-        self, system_prompt: str, user_message: str
+        self, system_prompt: str, user_message: str, model: str = None
     ) -> str:
-        """Non-streaming response."""
+        """Non-streaming response with optional model override."""
+        target_model = model or self.default_model
         try:
-            response = await self.client.chat.completions.create(
-                model=self.model,
+            message = self.client.messages.create(
+                model=target_model,
                 max_tokens=2048,
+                system=system_prompt,
                 messages=[
-                    {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_message},
                 ],
             )
-            return response.choices[0].message.content
+            # Handle MiniMax ThinkingBlock - find the text block
+            for block in message.content:
+                if hasattr(block, 'text'):
+                    return block.text
+            return str(message.content[0])
+        except AuthenticationError:
+            logger.error("LLM API authentication failed")
+            raise
+        except RateLimitError:
+            logger.warning("LLM API rate limit hit")
+            raise
+        except APIError as e:
+            logger.error(f"LLM API error: {e}")
+            raise
+
+    async def generate_response_from_messages(
+        self, messages: list[dict], model: str = None
+    ) -> str:
+        """Non-streaming response with full messages array (supports multi-turn)."""
+        target_model = model or self.default_model
+        try:
+            # Extract system prompt from messages if present
+            system_prompt = ""
+            new_messages = []
+            for msg in messages:
+                if msg["role"] == "system":
+                    system_prompt = msg["content"]
+                else:
+                    new_messages.append(msg)
+
+            message = self.client.messages.create(
+                model=target_model,
+                max_tokens=2048,
+                system=system_prompt,
+                messages=new_messages,
+            )
+            # Handle MiniMax ThinkingBlock - find the text block
+            for block in message.content:
+                if hasattr(block, 'text'):
+                    return block.text
+            return str(message.content[0])
         except AuthenticationError:
             logger.error("LLM API authentication failed")
             raise

@@ -11,6 +11,8 @@
 - **Embedding**: `shibing624/text2vec-base-chinese` (sentence-transformers, 本地运行)
 - **LLM**: Claude claude-sonnet-4-5-20250929 (OpenAI 兼容 API, 通过 `https://api.tu-zi.com/v1`)
 - **前端**: 纯 HTML/CSS/JS (`static/` 目录, 无构建步骤)
+- **测试**: pytest (43 个测试用例)
+- **部署**: Docker + docker-compose
 
 ## 项目结构
 
@@ -21,19 +23,35 @@ Custom_Service_Via_Knowledge/
 ├── requirements.txt               # Python 依赖
 ├── .env                           # 环境变量 (LLM_API_KEY 等)
 ├── .env.example                   # 环境变量模板
+├── Dockerfile                     # Docker 镜像构建
+├── docker-compose.yml             # 容器编排
+├── pytest.ini                     # pytest 配置
 ├── corpus/
-│   ├── steel_faq.json             # 42条钢贸FAQ语料 (8个分类)
+│   ├── steel_faq.json             # 93条钢贸FAQ语料 (8个分类)
 │   └── loader.py                  # 语料加载入库
 ├── rag/
 │   ├── embeddings.py              # ChineseEmbeddingFunction (ChromaDB EmbeddingFunction 协议)
 │   ├── vector_store.py            # VectorStore (ChromaDB PersistentClient 封装)
 │   ├── retriever.py               # Retriever (查询 + 相似度阈值过滤)
 │   ├── llm.py                     # ClaudeLLM (AsyncOpenAI, 支持流式/同步)
-│   └── pipeline.py                # RAGPipeline (检索→构建Prompt→生成)
+│   ├── pipeline.py                # RAGPipeline (检索→构建Prompt→生成)
+│   ├── filter.py                  # 敏感信息过滤 (手机号/邮箱/身份证脱敏)
+│   ├── intent.py                  # 意图识别 (关键词+LLM分类)
+│   ├── cache.py                   # ResponseCache (TTL 1小时)
+│   ├── reranker.py                # BAAI/bge-reranker-base 重排序
+│   ├── config_manager.py          # 运行时配置管理
+│   └── logging_config.py          # JSON格式日志
 ├── static/
 │   ├── index.html                 # 聊天界面
 │   ├── style.css                  # 样式 (Primary #0A84B4)
-│   └── script.js                  # 聊天逻辑 + SSE 流式处理
+│   └── script.js                  # 聊天逻辑 + SSE 流式处理 + 多轮上下文
+├── tests/                         # pytest 单元测试
+│   ├── conftest.py
+│   ├── test_cache.py
+│   ├── test_filter.py
+│   ├── test_intent.py
+│   ├── test_pipeline.py
+│   └── test_retriever.py
 ├── chroma_data/                   # ChromaDB 持久化数据
 ├── logs/                          # 服务日志 (nohup 模式)
 ├── README.md                      # 项目说明文档
@@ -50,6 +68,22 @@ Custom_Service_Via_Knowledge/
 | GET | `/api/corpus/stats` | 语料统计 |
 | POST | `/api/corpus/reload` | 重载语料 |
 | POST | `/api/corpus/search` | 纯向量搜索 (调试用) |
+| GET | `/api/config` | 获取当前配置 |
+| PUT | `/api/config/{key}` | 更新配置项 |
+| GET | `/api/cache/stats` | 缓存统计 |
+
+## 已实现功能
+
+- **多轮对话上下文**: 前端维护历史，请求时传递 history 字段
+- **意图识别 + 路由**: 基于关键词+LLM分类，分流到 RAG/转人工/闲聊
+- **追问建议**: System prompt 引导模型生成 3 个追问建议
+- **敏感信息过滤**: 手机号、座机、邮箱、身份证脱敏
+- **模型能力切换**: 支持配置主力/轻量模型，按意图选择
+- **重排序 (Re-ranking)**: BAAI/bge-reranker-base，可通过 ENABLE_RERANK 配置开关
+- **缓存机制**: ResponseCache，TTL 1小时，自动去重
+- **JSON结构化日志**: 含 request_id、latency_ms、event 字段
+- **运行时配置**: /api/config/* 系列 API 支持运行时调整
+- **Docker 部署**: Dockerfile + docker-compose 一键启动
 
 ## 运行方式
 
@@ -65,6 +99,9 @@ nohup /Users/chenlan/myenv/bin/python3 main.py > logs/server.log 2>&1 &
 
 # 停止服务（reload=True 会产生 2 个进程，需全部杀掉）
 lsof -ti:8000 | xargs kill -9
+
+# Docker 部署
+docker-compose up -d
 ```
 
 ## 注意事项
@@ -88,14 +125,15 @@ lsof -ti:8000 | xargs kill -9
 ## 当前状态
 
 - 全部功能正常运行
-- 向量搜索正常 (42条语料已入库)
+- 向量搜索正常 (93条语料已入库)
 - LLM 调用正常 (通过 OpenAI 兼容 API)
 - 前端聊天界面就绪 (http://localhost:8000)
 - 语料支持热重载（调用 `/api/corpus/reload` 即可更新知识库）
+- 43 个单元测试全部通过
 
 ## 改进方向（供参考）
 
-- 多轮对话上下文、意图识别、追问建议
-- Embedding 模型微调、重排序、缓存机制
-- 扩充语料库、Docker 部署、单元测试
-- 日志结构化、配置中心动态调整
+- Embedding 模型微调（钢贸行业语料）
+- 异步批量入库
+- 分词优化（jieba 用户词典补充 HRB400E、Q345B 等专业术语）
+- 监控告警（请求耗时、Token 消耗、错误率）

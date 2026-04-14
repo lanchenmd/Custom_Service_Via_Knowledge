@@ -1,0 +1,40 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info
+dist
+build
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+
+# Logs
+logs
+*.log
+nohup.out
+
+# Data (mount from host)
+chroma_data
+
+# Environment
+.env
+
+# Documentation
+*.md
+!requirements.txt
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore

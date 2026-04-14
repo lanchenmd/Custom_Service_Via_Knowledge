@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  steel-chatbot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: steel-chatbot
+    ports:
+      - "8000:8000"
+    environment:
+      - LLM_API_KEY=${LLM_API_KEY}
+      - LLM_API_BASE=${LLM_API_BASE:-https://api.minimaxi.com/anthropic}
+      - LLM_MODEL=${LLM_MODEL:-MiniMax-M2.7}
+      - LLM_MODEL_PRIMARY=${LLM_MODEL_PRIMARY:-MiniMax-M2.7}
+      - LLM_MODEL_LIGHT=${LLM_MODEL_LIGHT:-MiniMax-M2.7}
+      - LLM_USE_LIGHT_FOR_SIMPLE=true
+      - EMBEDDING_MODEL_NAME=shibing624/text2vec-base-chinese
+      - CHROMA_PERSIST_DIR=/app/chroma_data
+      - CHROMA_COLLECTION_NAME=steel_faq
+      - TOP_K=5
+      - SIMILARITY_THRESHOLD=0.3
+      - MAX_CONTEXT_LENGTH=4000
+      - HOST=0.0.0.0
+      - PORT=8000
+      - ENABLE_SENSITIVE_FILTER=true
+      - ENABLE_RERANK=false
+      - RERANK_TOP_K=20
+      - RERANK_MODEL=BAAI/bge-reranker-base
+    volumes:
+      - ./chroma_data:/app/chroma_data
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s

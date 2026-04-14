@@ -6,6 +6,7 @@ const statusText = document.getElementById('statusText');
 const suggestionsEl = document.getElementById('suggestions');
 
 let isStreaming = false;
+let conversationHistory = [];
 
 // --- Init ---
 
@@ -46,7 +47,10 @@ async function sendMessage() {
   const welcome = chatEl.querySelector('.chat__welcome');
   if (welcome) welcome.remove();
 
-  // Add user message
+  // Add user message to history
+  conversationHistory.push({ role: 'user', content: message });
+
+  // Add user message to UI
   appendMessage('user', message);
   inputEl.value = '';
 
@@ -75,7 +79,7 @@ async function streamChat(message, typingEl) {
   const response = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message }),
+    body: JSON.stringify({ message, history: conversationHistory }),
   });
 
   if (!response.ok) {
@@ -91,6 +95,7 @@ async function streamChat(message, typingEl) {
   let contentEl = null;
   let fullContent = '';
   let sources = null;
+  let suggestions = null;
   let buffer = '';
 
   while (true) {
@@ -124,6 +129,8 @@ async function streamChat(message, typingEl) {
             autoScroll();
           } else if (currentEvent === 'sources') {
             sources = data.sources;
+          } else if (currentEvent === 'suggestions') {
+            suggestions = data.suggestions;
           } else if (currentEvent === 'error') {
             removeTyping(typingEl);
             appendMessage('system', data.message || '处理出错');
@@ -140,6 +147,17 @@ async function streamChat(message, typingEl) {
   if (sources && sources.length > 0 && bubbleEl) {
     const sourcesEl = renderSources(sources);
     bubbleEl.appendChild(sourcesEl);
+  }
+
+  // Append suggestions after stream ends
+  if (suggestions && bubbleEl) {
+    const suggestionsEl = renderSuggestions(suggestions);
+    bubbleEl.appendChild(suggestionsEl);
+  }
+
+  // Add assistant response to history
+  if (fullContent) {
+    conversationHistory.push({ role: 'assistant', content: fullContent });
   }
 
   autoScroll();
@@ -238,6 +256,33 @@ function renderSources(sources) {
   });
 
   wrapper.appendChild(toggle);
+  wrapper.appendChild(list);
+  return wrapper;
+}
+
+function renderSuggestions(suggestions) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'chat-message__suggestions';
+
+  const title = document.createElement('div');
+  title.className = 'suggestions__title';
+  title.textContent = '您可能想追问：';
+  wrapper.appendChild(title);
+
+  const list = document.createElement('div');
+  list.className = 'suggestions__list';
+
+  suggestions.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'suggestions__btn';
+    btn.textContent = s;
+    btn.addEventListener('click', () => {
+      inputEl.value = s;
+      sendMessage();
+    });
+    list.appendChild(btn);
+  });
+
   wrapper.appendChild(list);
   return wrapper;
 }
